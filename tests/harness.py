@@ -15,7 +15,8 @@ from runtime.DataStore import DataStore  # noqa: E402
 class Player:
     """Plays through touches, keys and buttons only."""
 
-    def __init__(self, width=390, height=844, keep=False):
+    def __init__(self, width=390, height=844, keep=False, healthy=True):
+        self.healthy = healthy
         if not keep:
             DataStore.disk.clear()
         self.clock = 1_800_000_000.0
@@ -31,6 +32,7 @@ class Player:
         for _ in range(n):
             self.clock += dt
             self.win.frame(dt)
+            assert not (self.healthy and self.win.error), self.win.error
 
     def wait(self, seconds):
         self.frames(int(seconds * 20), .05)

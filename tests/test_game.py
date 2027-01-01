@@ -2,10 +2,11 @@
 import json
 import random
 import unittest
+from unittest import mock
 
 from harness import APP, DataStore, Player
 from components.extras.audio import AudioOutput
-from components.extras.engine3d import Material
+from components.extras.engine3d import Assets, Material, QualitySettings
 from farm.game import SAVE_KEY
 
 
@@ -28,11 +29,40 @@ class GameTest(unittest.TestCase):
         p.swipe(path)
         self.assertFalse(any(f.plots))
 
+    def shown(self, p):
+        return " ".join(op[1] for op in p.e.ui.batch._ops if op[0] == "t")
+
+    def test_starts_when_graphics_never_report_ready(self):
+        with mock.patch.object(Assets, "ready", lambda *a: False):
+            p = Player()
+            p.wait(4)
+            self.assertFalse(p.win.playing)
+            self.assertIn("Loading graphics", self.shown(p))
+            p.wait(5)
+            self.assertTrue(p.win.playing)
+
+    def test_starts_when_save_never_answers(self):
+        with mock.patch.object(DataStore, "get", lambda *a: None):
+            p = Player()
+            self.assertFalse(p.win.playing)
+            p.wait(5)
+            self.assertTrue(p.win.playing)
+
+    def test_problems_are_shown(self):
+        with mock.patch.object(QualitySettings, "apply", side_effect=ValueError("broken setup")), mock.patch("traceback.print_exc"):
+            p = Player(healthy=False)
+            self.assertIn("broken setup", self.shown(p))
+        with mock.patch("farm.world.World.update", side_effect=ValueError("broken frame")), mock.patch("traceback.print_exc"):
+            p = Player(healthy=False)
+            p.frames(5)
+            self.assertIn("broken frame", self.shown(p))
+
     def test_app_contract(self):
         app = self.p.app
         self.assertEqual((app.renders, app.ran, app.get_gamepad()), (1, True, None))
+        live = AudioOutput.live
         app.on_close()
-        self.assertEqual(AudioOutput.live, 0)
+        self.assertEqual(AudioOutput.live, live - 1)
 
     def test_first_order_and_level_up(self):
         p, f = self.p, self.farm

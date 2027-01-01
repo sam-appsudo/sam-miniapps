@@ -168,7 +168,7 @@ class Hud:
             getattr(self, "_panel_" + self.panel)(farm, now)
         self._toast(dt)
 
-    def loading(self, value):
+    def loading(self, value, note=""):
         self.resize()
         s, w, h = self.s, self.w, self.h
         self.batch.rect(0, 0, w, h, (.42, .68, .30, 1.0))
@@ -176,6 +176,8 @@ class Hud:
         bw = min(w * .7, 300 * s)
         self.batch.rect((w - bw) / 2, h * .54, bw, 12 * s, (.20, .38, .13, 1.0))
         self.batch.rect((w - bw) / 2, h * .54, bw * max(0.0, min(1.0, value)), 12 * s, (1.0, .85, .35, 1.0))
+        if note:
+            self.text(note, w / 2, h * .54 + 32 * s, 14, WHITE, "center", w * .9)
 
     # World labels
 

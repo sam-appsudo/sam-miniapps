@@ -311,6 +311,8 @@ class BitmapFont:
         from PIL import ImageFont
         return ImageFont.truetype(FONT, 100).getlength(text) * size / 100, size * 1.2
 
+    def wrap(self, text, size, max_width): return text
+
 
 @strict("default_font", "pixel_snap")
 class SpriteBatch:
@@ -343,6 +345,9 @@ class SpriteBatch:
 class UI:
     def __init__(self):
         self.batch, self.scale = SpriteBatch(), 1.0
+
+    def label(self, text, x, y, size=18.0, color=None, align="left", shadow=True):
+        self.batch.text(None, text, x, y, size, align=align)
 
 
 class Assets:

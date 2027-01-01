@@ -1,8 +1,9 @@
 """The game window: input, player actions, saving, and graphics quality."""
 import json
 import time
+import traceback
 
-from components.extras.engine3d import Component, EngineWindow, QualitySettings
+from components.extras.engine3d import BitmapFont, Component, EngineWindow, QualitySettings
 from runtime.DataLoader import DataLoader
 from runtime.DataStore import DataStore
 
@@ -16,6 +17,7 @@ SETTINGS_KEY = "maplehollow_settings"
 SAVE_EVERY = 3.0
 SYNC_EVERY = 0.2
 LOAD_PATIENCE = 4.0
+READY_PATIENCE = 8.0
 SAVE_PATIENCE = 20.0
 DRAG_START = 10.0
 SLOW_FPS = 45
@@ -30,7 +32,7 @@ class Loop(Component):
         self.game = game
 
     def update(self, dt):
-        self.game.tick(self.engine.time.unscaled_delta_time)
+        self.game.guard(self.game.tick, self.engine.time.unscaled_delta_time)
 
 
 class FarmWindow(EngineWindow):
@@ -39,25 +41,42 @@ class FarmWindow(EngineWindow):
         self.app_canvas = canvas
         self.farm = None
         self.sounds = None
+        self.hud = None
+        self.error = ""
         super().__init__(canvas, root=root)
 
     # Start
 
     def setup(self, e):
         self.e = e
-        self.now = time.time()
+        self.error = ""
+        self.playing = False
+        self.guard(self._build, e)
+
+    def guard(self, step, *args):
+        """Runs one step. A failure is printed and shown, never left as a frozen screen."""
+        if self.error:
+            return
+        try:
+            step(*args)
+        except Exception as problem:
+            traceback.print_exc()
+            calls = traceback.extract_tb(problem.__traceback__)
+            place = ([c for c in calls if "/farm/" in c.filename] or calls)[-1]
+            self.error = f"{type(problem).__name__}: {problem}\n{place.filename.split('/')[-1]} line {place.lineno}"
+
+    def _build(self, e):
+        self.now = self.load_start = time.time()
         self.balance = DataLoader.load_json(self.app_root, "balance")
         pack_index = DataLoader.load_json(self.app_root, "pack")
         if self.farm is None:
             self.farm = Farm(self.balance, self.now)
             self.settings = {"sound": True, "vibrate": True, "quality": "auto"}
             self.answers = {}
-            self.waited = 0.0
             self.saved_revision = self.farm.revision
             DataStore.get(SAVE_KEY, lambda value: self.answers.__setitem__(SAVE_KEY, value))
             DataStore.get(SETTINGS_KEY, lambda value: self.answers.__setitem__(SETTINGS_KEY, value))
             self.may_save = False
-        self.playing = False
         self.seed, self.seed_drag = "wheat", None
         self.nav, self.focus, self.cursor = False, None, ("plot", 0)
         self.nav_last, self.nav_wait = (0, 0), 0.0
@@ -109,11 +128,8 @@ class FarmWindow(EngineWindow):
         if self.answers:
             self._load_answers()
         if not self.may_save:
-            self.waited += dt
-            self.may_save = self.waited > SAVE_PATIENCE
+            self.may_save = self.now - self.load_start > SAVE_PATIENCE
         if not self.playing:
-            made = self.sounds.prepare()
-            self.playing = made and self.e.assets.ready(self.e.renderer) and (self.may_save or self.waited > LOAD_PATIENCE)
             return
         self._touch()
         self._keys(dt)
@@ -130,10 +146,23 @@ class FarmWindow(EngineWindow):
         self._watch_speed(dt)
 
     def on_gui(self, e):
+        self.guard(self._draw, e)
+        if self.error:
+            e.ui.batch.rect(0, 0, e.width, e.height, (.42, .68, .30, 1.0))
+            e.ui.label("Maple Hollow stopped", 16, 60, 24)
+            e.ui.label(BitmapFont.default().wrap(self.error, 15.0, e.width - 32), 16, 100, 15.0)
+
+    def _draw(self, e):
         if self.playing:
             self.hud.draw(e.time.unscaled_delta_time, self.now)
-        else:
-            self.hud.loading(e.assets.progress(e.renderer))
+            return
+        waited = time.time() - self.load_start
+        made = self.sounds.prepare()
+        drawn = e.assets.ready(e.renderer) or waited > READY_PATIENCE
+        known = self.may_save or waited > LOAD_PATIENCE
+        self.playing = made and drawn and known
+        missing = [name for name, done in (("sounds", made), ("graphics", drawn), ("saved farm", known)) if not done]
+        self.hud.loading(e.assets.progress(e.renderer), "Loading " + ", ".join(missing) if missing and waited > 2.0 else "")
 
     def _watch_speed(self, dt):
         if self.settings["quality"] != "auto":

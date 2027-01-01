@@ -138,6 +138,26 @@ class GameTest(unittest.TestCase):
         p.frames(2)
         self.assertLess(w.zoom, zoom * .7)
 
+    def test_every_controller_button(self):
+        p, pads = self.p, self.p.e.input.PADS
+
+        def push(name):
+            for value in (1.0, 0.0):
+                p.e.input.feed_gamepad_button(0, pads[name], value)
+                p.frames(2)
+        for name, panel in (("y", "orders"), ("x", "barn"), ("start", "settings")):
+            push(name)
+            self.assertEqual(p.win.hud.panel, panel)
+            push("b")
+            self.assertIsNone(p.win.hud.panel)
+        zoom = p.win.world.zoom
+        push("r2")
+        self.assertLess(p.win.world.zoom, zoom)
+        push("l2")
+        self.assertAlmostEqual(p.win.world.zoom, zoom, delta=.1)
+        push("r1")
+        self.assertTrue(p.win.hud.tray)
+
     def test_keyboard_and_controller(self):
         p, f = self.p, self.farm
         p.key("space")

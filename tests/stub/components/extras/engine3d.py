@@ -236,6 +236,7 @@ class Input:
     def feed_gamepad_button(self, pad, button, value): self._queue.append(("pad", button, value))
     def feed_gamepad_axis(self, pad, axis, value): self._queue.append(("axis", axis, value))
     def pressed_pointers(self): return list(self._pressed)
+    def get_button_down(self, button, pad=None): return self.PADS[button] in self._down
 
     def get_axis(self, name):
         plus, minus, i = {"horizontal": (("d", "arrowright"), ("a", "arrowleft"), 0), "vertical": (("w", "arrowup"), ("s", "arrowdown"), 1)}[name]
@@ -282,7 +283,7 @@ class Actions:
     def pressed(self, name):
         for spec in next(m._items[name] for m in self._maps.values() if name in m._items):
             source, key = spec.split(":")
-            if key in self._input.keys_pressed if source == "key" else Input.PADS[key] in self._input._down:
+            if key in self._input.keys_pressed:
                 return True
         return False
 
@@ -293,8 +294,8 @@ class ActionMap:
 
     def add(self, name, type="button", bindings=(), threshold=.5):
         for b in bindings:
-            source, key = b.split(":")
-            assert source == "key" or key in Input.PADS, b
+            # The docs show "gamepad:a", but the real engine raises GfxError for it.
+            assert b.split(":")[0] == "key", f"unknown binding kind in {b!r}"
         self._items[name] = bindings
 
 

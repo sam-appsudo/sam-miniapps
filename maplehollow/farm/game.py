@@ -21,6 +21,11 @@ READY_PATIENCE = 8.0
 SAVE_PATIENCE = 20.0
 DRAG_START = 10.0
 SLOW_FPS = 45
+# Action name to keyboard keys and controller button.
+CONTROLS = {
+    "act": (("space", "enter"), "a"), "back": (("escape",), "b"), "prev": (("q",), "l1"), "next": (("e",), "r1"),
+    "orders": (("o",), "y"), "barn": (("b",), "x"), "settings": (("p",), "start"), "closer": (("z",), "r2"), "farther": (("x",), "l2"),
+}
 QUALITIES = ("auto", "low", "medium", "high")
 
 
@@ -88,17 +93,9 @@ class FarmWindow(EngineWindow):
         self.sounds = Sounds(e, self.app_canvas)
         self.hud = Hud(e, self)
         self._apply_settings()
-        keys = e.actions.create_map("farm")
-        keys.add("act", "button", ["key:space", "gamepad:a"])
-        keys.add("act2", "button", ["key:enter"])
-        keys.add("back", "button", ["key:escape", "gamepad:b"])
-        keys.add("prev", "button", ["key:q", "gamepad:l1"])
-        keys.add("next", "button", ["key:e", "gamepad:r1"])
-        keys.add("orders", "button", ["key:o", "gamepad:y"])
-        keys.add("barn", "button", ["key:b", "gamepad:x"])
-        keys.add("settings", "button", ["key:p", "gamepad:start"])
-        keys.add("closer", "button", ["key:z", "gamepad:r2"])
-        keys.add("farther", "button", ["key:x", "gamepad:l2"])
+        actions = e.actions.create_map("farm")
+        for name, (keys, _) in CONTROLS.items():
+            actions.add(name, "button", ["key:" + key for key in keys])
         e.scene.create("loop", None, (0.0, 0.0, 0.0), Loop(self))
 
     def _load_answers(self):
@@ -352,29 +349,32 @@ class FarmWindow(EngineWindow):
                 best, best_cost = key, ahead + aside * 2
         return best
 
+    def _hit(self, name):
+        return self.e.actions.pressed(name) or self.e.input.get_button_down(CONTROLS[name][1])
+
     def _keys(self, dt):
-        a, hud, farm = self.e.actions, self.hud, self.farm
+        hud, farm = self.hud, self.farm
         step = self._step(dt)
-        act = a.pressed("act") or a.pressed("act2")
+        act = self._hit("act")
         if step != (0, 0) or act:
             self.nav = True
-        if a.pressed("back"):
+        if self._hit("back"):
             if hud.panel:
                 hud.close()
             else:
                 self.close_tray()
         for name in ("orders", "barn", "settings"):
-            if a.pressed(name):
+            if self._hit(name):
                 self.nav = True
                 hud.close() if hud.panel == name else hud.open(name)
-        if a.pressed("closer"):
+        if self._hit("closer"):
             self.world.zoom_by(.85)
-        if a.pressed("farther"):
+        if self._hit("farther"):
             self.world.zoom_by(1.18)
-        if a.pressed("prev") or a.pressed("next"):
+        if self._hit("prev") or self._hit("next"):
             crops = farm.unlocked_crops()
             at = crops.index(self.seed) if self.seed in crops else 0
-            self.seed = crops[(at + (1 if a.pressed("next") else -1)) % len(crops)]
+            self.seed = crops[(at + (1 if self._hit("next") else -1)) % len(crops)]
             if not hud.panel:
                 hud.tray = True
         if hud.panel:

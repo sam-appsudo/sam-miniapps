@@ -23,3 +23,6 @@ class MapleHollowApp(App):
 
     def on_close(self):
         self.canvas.close()
+
+    def get_gamepad(self):
+        return None

@@ -1,0 +1,26 @@
+{
+  "start": {"coins": 40, "plots": 6, "barn": 40, "goods": {"wheat": 4}},
+  "crops": {
+    "wheat":      {"label": "Wheat",      "level": 1, "cost": 0,  "grow": 20,   "yield": 2, "price": 3,  "xp": 1},
+    "corn":       {"label": "Corn",       "level": 2, "cost": 3,  "grow": 60,   "yield": 2, "price": 6,  "xp": 2},
+    "carrot":     {"label": "Carrot",     "level": 3, "cost": 5,  "grow": 120,  "yield": 2, "price": 10, "xp": 3},
+    "strawberry": {"label": "Strawberry", "level": 4, "cost": 9,  "grow": 300,  "yield": 2, "price": 17, "xp": 5},
+    "tomato":     {"label": "Tomato",     "level": 6, "cost": 14, "grow": 600,  "yield": 2, "price": 27, "xp": 8},
+    "pumpkin":    {"label": "Pumpkin",    "level": 8, "cost": 22, "grow": 1200, "yield": 2, "price": 42, "xp": 12}
+  },
+  "animals": {
+    "chicken": {"label": "Chickens", "level": 2, "cost": 60,  "feed": "wheat",  "feed_qty": 3, "time": 60,  "good": "egg",  "yield": 3, "xp": 4},
+    "cow":     {"label": "Cows",     "level": 4, "cost": 250, "feed": "corn",   "feed_qty": 3, "time": 180, "good": "milk", "yield": 3, "xp": 7},
+    "sheep":   {"label": "Sheep",    "level": 6, "cost": 600, "feed": "carrot", "feed_qty": 3, "time": 300, "good": "wool", "yield": 3, "xp": 10}
+  },
+  "products": {
+    "egg":  {"label": "Eggs", "price": 9},
+    "milk": {"label": "Milk", "price": 18},
+    "wool": {"label": "Wool", "price": 30}
+  },
+  "plots": {"max": 16, "base_cost": 30, "growth": 1.4},
+  "barn": {"step": 20, "base_cost": 40, "growth": 1.5},
+  "trucks": {"count": 3, "bonus": 1.6, "return_time": 8, "dismiss_time": 20},
+  "train": {"level": 3, "wagons": 3, "bonus": 2.2, "away_time": 180},
+  "levels": {"base": 12, "power": 1.6}
+}

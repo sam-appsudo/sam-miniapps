@@ -1,5 +1,8 @@
 """Short generated sound effects, so the app ships no audio files."""
+import io
 import math
+import wave
+from array import array
 
 from components.extras.audio import AudioOutput
 from components.extras.engine3d import AudioClip, AudioSource
@@ -29,6 +32,18 @@ def _render(notes):
     return out
 
 
+def _wav(samples):
+    """Packs float samples as a 16-bit mono WAV. Some engine versions reject floats in from_samples."""
+    pcm = array("h", [int(max(-1.0, min(1.0, s)) * 32767) for s in samples])
+    out = io.BytesIO()
+    with wave.open(out, "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(RATE)
+        f.writeframes(pcm.tobytes())
+    return out.getvalue()
+
+
 class Sounds:
     def __init__(self, engine, canvas):
         self.engine = engine
@@ -43,7 +58,7 @@ class Sounds:
         """Renders one clip per call, so loading never stalls. True when done."""
         if self.queue:
             name = self.queue.pop()
-            self.clips[name] = AudioClip.from_samples(_render(NOTES[name]), rate=RATE, name=name)
+            self.clips[name] = AudioClip.from_bytes(_wav(_render(NOTES[name])), name=name)
         return not self.queue
 
     def play(self, name):

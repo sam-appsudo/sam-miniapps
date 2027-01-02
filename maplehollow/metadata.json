@@ -1,12 +1,12 @@
 {
   "icon": "res/icons/app_icon.png",
   "type": "Game",
-  "tags": "Game, Farming, Simulation",
+  "tags": "Game",
   "keywords": "farm, farming, crops, harvest, animals, tractor, truck, train, orders, cozy, casual, simulation, 3d",
-  "scope": "user",
+  "scope": "thirdparty",
   "displayName": "Maple Hollow",
   "version": "1.0.0",
-  "description": "Grow crops, raise animals, and fill truck and train orders on a cozy 3D farm.",
+  "description": "Grow crops, raise animals, and fill truck and train orders on a cozy 3D farm. Start with wheat, then level up to unlock new crops, chickens, cows, sheep and the train station. Spend your coins on more plots and a bigger barn. Crops keep growing while you are away.",
   "author": "Appsudo",
   "featuredMedia": "res/images/featured.png",
   "allowGuest": true
